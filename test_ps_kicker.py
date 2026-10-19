@@ -28,6 +28,44 @@ check("known OUI matches w/o vendor",k.looks_like_playstation("bc:60:a7:00:00:01
 check("unknown OUI + vendor no match",not k.looks_like_playstation("de:ad:be:ef:00:03", "Netgear"))
 check("empty vendor + random no match",not k.looks_like_playstation("de:ad:be:ef:00:04", ""))
 check("lookup_vendor never throws",  isinstance(k.lookup_vendor("bc:60:a7:00:00:01"), str))
+check(
+    "user sitepackages path",
+    k.user_sitepackages_dir("/home/medzyamara", (3, 14))
+    == "/home/medzyamara/.local/lib/python3.14/site-packages",
+)
+
+sample_neigh = (
+    "192.168.1.1 dev wlo1 lladdr aa:bb:cc:dd:ee:ff REACHABLE\n"
+    "192.168.1.50 dev wlo1 lladdr 11:22:33:44:55:66 STALE\n"
+    "192.168.1.99 dev wlo1  FAILED\n"
+    "192.168.1.100 dev wlo1 lladdr de:ad:be:ef:00:01 INCOMPLETE\n"
+)
+parsed = k._parse_ip_neigh_output(sample_neigh)
+check("ip neigh parses reachable", parsed.get("192.168.1.1") == "aa:bb:cc:dd:ee:ff")
+check("ip neigh parses stale", parsed.get("192.168.1.50") == "11:22:33:44:55:66")
+check("ip neigh skips failed", "192.168.1.99" not in parsed)
+check("ip neigh skips incomplete", "192.168.1.100" not in parsed)
+
+check(
+    "eui64 gateway link-local",
+    k.eui64_link_local("a0:8a:06:3d:b6:35") == "fe80::a28a:6ff:fe3d:b635",
+)
+check(
+    "eui64 apple-style mac",
+    k.eui64_link_local("aa:bb:cc:dd:ee:ff") == "fe80::a8bb:ccff:fedd:eeff",
+)
+
+sample6 = (
+    "2603:7002:400:eeb::1 dev wlp2s0 lladdr a0:8a:06:3d:b6:35 router REACHABLE\n"
+    "fe80::a28a:6ff:fe3d:b635 dev wlp2s0 lladdr a0:8a:06:3d:b6:35 router STALE\n"
+    "fe80::abcd dev wlp2s0  FAILED\n"
+    "fd00:1::50 dev wlp2s0 lladdr 11:22:33:44:55:66 REACHABLE\n"
+)
+parsed6 = k._parse_ip6_neigh_output(sample6)
+check("ip6 neigh groups by mac", "a0:8a:06:3d:b6:35" in parsed6)
+check("ip6 neigh keeps global", "2603:7002:400:eeb::1" in parsed6["a0:8a:06:3d:b6:35"])
+check("ip6 neigh keeps ll", "fe80::a28a:6ff:fe3d:b635" in parsed6["a0:8a:06:3d:b6:35"])
+check("ip6 neigh skips failed", "fe80::abcd" not in str(parsed6))
 
 for bad in ["not-a-mac", "bc:60:a7", "bc-60-a7-11-22-33", "zz:60:a7:11:22:33"]:
     try:

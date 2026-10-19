@@ -25,8 +25,14 @@ HOST_LABELS = [
     ("chromecast",  "Chromecast"),
     ("shield",      "Nvidia Shield"),
     ("androidtv",   "Android TV"),
+    ("android",     "Android"),
     ("pixel",       "Pixel (Android)"),
     ("galaxy",      "Galaxy (Android)"),
+    ("oneplus",     "OnePlus (Android)"),
+    ("redmi",       "Xiaomi (Android)"),
+    ("xiaomi",      "Xiaomi (Android)"),
+    ("oppo",        "Oppo (Android)"),
+    ("vivo",        "Vivo (Android)"),
     ("desktop",     "PC/Laptop"),
     ("laptop",      "PC/Laptop"),
 ]
@@ -96,7 +102,14 @@ def classify_device(mac: str, vendor: str, host: str = "") -> str:
     except ValueError:
         pass
 
-    if _has_real_vendor(vendor):
+    # Private/randomized MACs lie about OUI. Don't call a Pixel an iPhone
+    # just because scapy's vendor db guessed from three random octets.
+    try:
+        randomized = is_randomized(mac)
+    except ValueError:
+        randomized = False
+
+    if _has_real_vendor(vendor) and not randomized:
         v = vendor.lower()
         for kw, label in VENDOR_LABELS:
             if kw in v:

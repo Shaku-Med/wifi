@@ -12,6 +12,8 @@ check("hostname iPad wins",       dl.classify_device("be:90:8c:ac:2d:89", "", "K
 check("hostname webos -> LG TV",  dl.classify_device("0e:a9:dc:b1:17:92", "", "LG-webOSTV") == "LG TV")
 check("hostname token tv -> TV",  dl.classify_device("2a:17:58:75:eb:4b", "", "living-room-tv") == "TV")
 check("hostname iphone",          dl.classify_device("be:90:8c:ac:2d:89", "", "Sarahs-iPhone") == "iPhone")
+check("hostname android",         dl.classify_device("26:74:4e:20:3c:0a", "", "android-abc123") == "Android")
+check("randomized ignores Apple OUI", dl.classify_device("be:90:8c:ac:2d:89", "Apple, Inc.") == "private MAC (phone/laptop)")
 check("no host falls back",       dl.classify_device("be:90:8c:ac:2d:89", "", "") == "private MAC (phone/laptop)")
 check("host tv-substring safe",   dl.classify_device("64:d2:c4:bb:5d:dc", "Apple, Inc.", "atvirtualbox").startswith("Apple"))
 check("PS5 OUI -> PlayStation",   dl.classify_device("90:47:48:aa:15:72", "90:47:48:aa:15:72") == "PlayStation")
